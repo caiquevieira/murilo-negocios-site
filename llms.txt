@@ -1,6 +1,6 @@
 # Murilo Negócios (TechShop)
 
-> Loja física de iPhone no Centro de Osasco - SP. Vende iPhone novo lacrado, iPhone CPO (recondicionado oficial Apple) e iPhone seminovo revisado, aceita o iPhone usado do cliente como parte do pagamento e atende pelo WhatsApp em todo o Brasil. Slogan: "Aqui é sempre um bom negócio".
+> Loja física de iPhone no Centro de Osasco - SP. Vende iPhone novo lacrado, iPhone CPO (recondicionado oficial Apple) e iPhone seminovo revisado, aceita o iPhone usado do cliente como parte do pagamento e atende presencialmente, por motoboy ou pelos Correios. Slogan: "Aqui é sempre um bom negócio".
 
 ## Dados da loja
 
@@ -16,9 +16,9 @@
 
 ## O que a loja oferece
 
-- iPhone lacrado: novos, com até 1 ano de garantia Apple, à pronta entrega.
-- iPhone CPO: recondicionado oficial Apple, com garantia.
-- iPhone seminovo: revisado, com saúde da bateria informada em porcentagem, IMEI limpo e testes completos. Estoque muda todo dia.
+- iPhone lacrado: novos, com 1 ano de garantia Apple, à pronta entrega.
+- iPhone CPO: recondicionado oficial Apple, com 1 ano de garantia Apple.
+- iPhone seminovo: revisado, com saúde da bateria informada em porcentagem, IMEI limpo e testes completos. 3 meses de garantia da loja, que pode ser estendida em promoções. Estoque muda todo dia.
 - Troca: o iPhone usado do cliente vale como entrada. O simulador do site estima o valor de qualquer iPhone do XR ao iPhone 18 Pro Max e iPhone Duo; o valor final sai na avaliação presencial.
 - Comparador: compara lado a lado dois modelos de iPhone (do XR ao 18 Pro Max), com especificações oficiais da Apple.
 
