@@ -245,13 +245,12 @@
       <div class="grade">
         <div class="campo"><label for="a-marca">Marca</label><input id="a-marca" data-campo="aparelho.marca" value="Apple" autocomplete="off"><div class="msg-erro"></div></div>
         <div class="campo"><label for="a-modelo">Modelo</label><input id="a-modelo" data-campo="aparelho.modelo" list="lista-modelos" autocomplete="off" placeholder="Ex.: iPhone 15 Pro"><div class="msg-erro"></div></div>
-        <div class="campo"><label for="a-imei">IMEI <span class="dica">· 15 dígitos (*#06#)</span></label><input id="a-imei" data-campo="aparelho.imei" inputmode="numeric" maxlength="15" autocomplete="off"><div class="msg-erro"></div></div>
+        <div class="campo"><label for="a-imei">IMEI</label><input id="a-imei" data-campo="aparelho.imei" autocomplete="off"><div class="msg-erro"></div></div>
         <div class="campo"><label for="a-cor">Cor</label><input id="a-cor" data-campo="aparelho.cor" autocomplete="off"><div class="msg-erro"></div></div>
         <div class="campo"><label for="a-arm">Capacidade de armazenamento</label><input id="a-arm" data-campo="aparelho.armazenamento" list="lista-armazenamento" autocomplete="off"><div class="msg-erro"></div></div>
         <div class="campo"><label for="a-bateria">Saúde da bateria (%)</label><input id="a-bateria" data-campo="aparelho.bateria" inputmode="numeric" maxlength="3" autocomplete="off"><div class="msg-erro"></div></div>
         <div class="grupo inteiro" data-grupo="aparelho.condicao"><span class="titulo">Condição do aparelho</span><div class="opcoes"></div><div class="msg-erro"></div></div>
         <div class="campo inteiro"><label for="a-estado">Estado físico / avarias</label><input id="a-estado" data-campo="aparelho.estado" autocomplete="off"><div class="msg-erro"></div></div>
-        <div class="campo inteiro"><label for="a-acess">Acessórios</label><input id="a-acess" data-campo="aparelho.acessorios" autocomplete="off" placeholder="Ex.: cabo USB-C, capa e película"><div class="msg-erro"></div></div>
         <div class="grupo" data-grupo="aparelho.funcionamento"><span class="titulo">Funcionamento</span><div class="opcoes"></div><div class="msg-erro"></div></div>
         <div class="grupo" data-grupo="aparelho.bloqueio"><span class="titulo">Bloqueio de Ativação / Buscar iPhone</span><div class="opcoes"></div><div class="msg-erro"></div></div>
         <div class="campo inteiro"><label for="a-testes">Testes realizados</label><input id="a-testes" data-campo="aparelho.testes" autocomplete="off"><div class="msg-erro"></div></div>
@@ -278,7 +277,7 @@
       <div class="cartao">
         <div class="grade">
           <div class="campo"><label for="t-modelo">Modelo</label><input id="t-modelo" data-campo="tradein.aparelho.modelo" list="lista-modelos" autocomplete="off"><div class="msg-erro"></div></div>
-          <div class="campo"><label for="t-imei">IMEI <span class="dica">· 15 dígitos</span></label><input id="t-imei" data-campo="tradein.aparelho.imei" inputmode="numeric" maxlength="15" autocomplete="off"><div class="msg-erro"></div></div>
+          <div class="campo"><label for="t-imei">IMEI</label><input id="t-imei" data-campo="tradein.aparelho.imei" autocomplete="off"><div class="msg-erro"></div></div>
           <div class="campo"><label for="t-cor">Cor</label><input id="t-cor" data-campo="tradein.aparelho.cor" autocomplete="off"><div class="msg-erro"></div></div>
           <div class="campo"><label for="t-arm">Armazenamento</label><input id="t-arm" data-campo="tradein.aparelho.armazenamento" list="lista-armazenamento" autocomplete="off"><div class="msg-erro"></div></div>
         </div>
@@ -501,6 +500,7 @@
 </main>
 
 <datalist id="lista-modelos">
+  <option>iPhone 18 Pro Max</option><option>iPhone 18 Pro</option><option>iPhone 18</option><option>iPhone Duo</option>
   <option>iPhone 17 Pro Max</option><option>iPhone 17 Pro</option><option>iPhone Air</option><option>iPhone 17</option>
   <option>iPhone 16 Pro Max</option><option>iPhone 16 Pro</option><option>iPhone 16 Plus</option><option>iPhone 16</option><option>iPhone 16e</option>
   <option>iPhone 15 Pro Max</option><option>iPhone 15 Pro</option><option>iPhone 15 Plus</option><option>iPhone 15</option>
@@ -1356,7 +1356,7 @@ function montarFormularios() {
 
   // Máscaras
   $$('[data-moeda]').forEach((el) => el.addEventListener('input', () => { el.value = formatarCentavos(centavosDe(el.value)); atualizarResumoTradein(); }));
-  ['#a-imei', '#t-imei', '#a-bateria', '#t-parcelas', '#p-parcelas'].forEach((s) => $(s).addEventListener('input', (e) => { e.target.value = soDigitos(e.target.value); }));
+  ['#a-bateria', '#t-parcelas', '#p-parcelas'].forEach((s) => $(s).addEventListener('input', (e) => { e.target.value = soDigitos(e.target.value); }));
   $('#c-doc').addEventListener('input', (e) => { e.target.value = mascaraDocumento(e.target.value); });
   $('#c-tel').addEventListener('input', (e) => { e.target.value = mascaraTelefone(e.target.value); });
   $('#c-cep').addEventListener('input', (e) => { e.target.value = mascaraCEP(e.target.value); if (soDigitos(e.target.value).length === 8) buscarCEP(soDigitos(e.target.value)); });
@@ -1415,8 +1415,8 @@ function obrigatorio(sel, msg = 'Preencha este campo.') {
 
 function validarAparelho() {
   let ok = true;
-  ['#a-marca', '#a-modelo', '#a-cor', '#a-arm', '#a-estado', '#a-acess', '#a-testes'].forEach((s) => { ok = obrigatorio(s) && ok; });
-  if (!validarIMEI($('#a-imei').value)) ok = erroCampo($('#a-imei'), 'IMEI inválido. Confira os 15 dígitos.') && ok;
+  ['#a-marca', '#a-modelo', '#a-cor', '#a-arm', '#a-estado', '#a-testes'].forEach((s) => { ok = obrigatorio(s) && ok; });
+  ok = obrigatorio('#a-imei') && ok; // sem validação de formato (pedido da loja)
   const bat = Number($('#a-bateria').value);
   if (!$('#a-bateria').value || bat < 1 || bat > 100) ok = erroCampo($('#a-bateria'), 'Informe de 1 a 100.') && ok;
   const d = estado.dados.aparelho;
@@ -1444,8 +1444,7 @@ function validarTradein() {
   if (!ti.houve) return true;
   let ok = true;
   ['#t-modelo', '#t-cor', '#t-arm'].forEach((s) => { ok = obrigatorio(s) && ok; });
-  if (!validarIMEI($('#t-imei').value)) ok = erroCampo($('#t-imei'), 'IMEI inválido. Confira os 15 dígitos.') && ok;
-  if (soDigitos($('#t-imei').value) === soDigitos($('#a-imei').value)) ok = erroCampo($('#t-imei'), 'É o mesmo IMEI do aparelho vendido.') && ok;
+  ok = obrigatorio('#t-imei') && ok; // sem validação de formato (pedido da loja)
   CHECKLIST.forEach((it) => {
     const v = ti.checklist[it.k];
     if (!v) ok = erroGrupo(`tradein.checklist.${it.k}`, 'Escolha uma opção.') && ok;
