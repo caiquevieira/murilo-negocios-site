@@ -1,4 +1,5 @@
 User-Agent: *
 Allow: /
+Disallow: /termo/
 
 Sitemap: https://murilonegocios.com.br/sitemap.xml
