@@ -124,6 +124,7 @@
 
   /* Início */
   .inicio-grade { display: grid; gap: 16px; grid-template-columns: 1fr 1fr; margin-top: 8px; }
+  .inicio-grade .botao-grande.largo { grid-column: 1 / -1; min-height: 110px; }
   @media (max-width: 620px) { .inicio-grade { grid-template-columns: 1fr; } }
   .botao-grande {
     display: flex; flex-direction: column; align-items: flex-start; gap: 8px; text-align: left;
@@ -205,6 +206,32 @@
 
   .aviso { padding: 14px 16px; border-radius: 12px; background: var(--gold-50); color: #5a4214; font-size: 15px; margin: 12px 0; }
   .aviso.erro { background: #fdecea; color: #7a1a12; }
+
+  /* Painel */
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+  .tile { background: var(--paper); border-radius: 16px; padding: 16px 18px; }
+  .tile .rot { font-size: 14px; color: var(--ink-soft); }
+  .tile .num { font-size: 28px; font-weight: 700; letter-spacing: -.01em; font-variant-numeric: tabular-nums; margin-top: 2px; }
+  .tile .det { font-size: 13px; color: var(--ink-mute); }
+  .grafico h3 { font-size: 16px; margin: 0 0 12px; }
+  .barras { display: grid; gap: 8px; }
+  .barra { display: grid; grid-template-columns: minmax(90px, 46%) 1fr; gap: 10px; align-items: center; font-size: 15px; }
+  .barra .nome { color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .barra .trilho { display: flex; align-items: center; gap: 8px; min-height: 26px; }
+  .barra .valor-barra { height: 18px; background: var(--gold-500); border-radius: 0 4px 4px 0; min-width: 2px; }
+  .barra .valor-barra.zero { background: var(--line); }
+  .barra .qtd { font-variant-numeric: tabular-nums; color: var(--ink-soft); white-space: nowrap; font-size: 14px; }
+  .barra:hover .valor-barra { background: var(--gold-700); }
+  .colunas { display: grid; grid-template-columns: repeat(12, 1fr); gap: 6px; align-items: end; height: 170px; padding-top: 18px; border-bottom: 1px solid var(--line); }
+  .coluna { position: relative; display: flex; flex-direction: column; justify-content: flex-end; height: 100%; }
+  .coluna .valor-barra { background: var(--gold-500); border-radius: 4px 4px 0 0; min-height: 2px; }
+  .coluna .valor-barra.zero { background: var(--line); }
+  .coluna .qtd { position: absolute; left: 0; right: 0; text-align: center; font-size: 12px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+  .coluna:hover .valor-barra { background: var(--gold-700); }
+  .rotulos-meses { display: grid; grid-template-columns: repeat(12, 1fr); gap: 6px; font-size: 12px; color: var(--ink-mute); text-align: center; margin-top: 6px; }
+  .grade-graficos { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+  .grade-graficos .cartao + .cartao { margin-top: 0; }
+  @media (max-width: 700px) { .grade-graficos { grid-template-columns: 1fr; } }
   .oculto { display: none !important; }
 </style>
 </head>
@@ -232,6 +259,10 @@
       <button class="botao-grande claro" type="button" id="btn-abrir-historico">
         <strong>Histórico</strong>
         <span>Buscar por nome, CPF, IMEI ou código e abrir o PDF.</span>
+      </button>
+      <button class="botao-grande claro largo" type="button" id="btn-abrir-painel">
+        <strong>Painel</strong>
+        <span>Números dos termos assinados: total, mês, modelos, pagamento e grade. Exige o PIN.</span>
       </button>
     </div>
   </section>
@@ -484,6 +515,33 @@
       <button class="btn btn-principal" type="button" id="btn-novo-termo">Novo termo</button>
     </div>
     <p class="hash" id="final-hash"></p>
+  </section>
+
+  <!-- ═════════ PAINEL ═════════ -->
+  <section class="tela" id="s-painel">
+    <span class="rotulo-secao">Painel</span>
+    <h1>Termos assinados</h1>
+    <p class="sub" id="painel-atualizado">Números calculados na hora a partir do Histórico de Termos. Nenhum dado de cliente aparece aqui.</p>
+    <div class="cartao" id="painel-pin">
+      <div class="campo" style="max-width:320px"><label for="pin-painel">PIN da loja</label><input id="pin-painel" type="password" inputmode="numeric" autocomplete="off" enterkeyhint="go"></div>
+      <div class="msg-erro" id="erro-painel"></div>
+      <div class="acoes"><button class="btn btn-principal" type="button" id="btn-carregar-painel">Abrir painel</button></div>
+    </div>
+    <div id="painel-conteudo" class="oculto">
+      <div class="tiles" id="painel-tiles"></div>
+      <div class="cartao grafico" style="margin-top:16px">
+        <h3>Termos por mês · últimos 12 meses</h3>
+        <div class="colunas" id="painel-meses" role="img"></div>
+        <div class="rotulos-meses" id="painel-meses-rotulos"></div>
+      </div>
+      <div class="grade-graficos">
+        <div class="cartao grafico"><h3>Modelos mais vendidos</h3><div class="barras" id="painel-modelos"></div></div>
+        <div class="cartao grafico"><h3>Forma de pagamento</h3><div class="barras" id="painel-pagamentos"></div></div>
+        <div class="cartao grafico"><h3>Estado físico (grade)</h3><div class="barras" id="painel-grades"></div></div>
+      </div>
+      <div class="acoes"><button class="btn btn-sec" type="button" id="btn-atualizar-painel">Atualizar</button></div>
+    </div>
+    <div class="acoes"><button class="btn btn-sec" type="button" id="btn-painel-voltar">Voltar ao início</button></div>
   </section>
 
   <!-- ═════════ HISTÓRICO ═════════ -->
@@ -1853,6 +1911,76 @@ async function buscarHistorico() {
   }
 }
 
+/* ═════════════════════════════ PAINEL ═════════════════════════════ */
+
+const MESES_CURTOS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+const reais0 = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
+
+async function carregarPainel() {
+  const erro = $('#erro-painel');
+  erro.textContent = '';
+  const pin = pinSessao || $('#pin-painel').value;
+  if (!CONFIG.RECEPTOR_URL) { erro.textContent = 'Receptor não configurado.'; return; }
+  if (!pin) { erro.textContent = 'Digite o PIN da loja.'; return; }
+  const btns = [$('#btn-carregar-painel'), $('#btn-atualizar-painel')];
+  btns.forEach((b) => { b.disabled = true; });
+  try {
+    const r = await chamarReceptor({ acao: 'painel', pin });
+    if (!r.ok) {
+      if (r.erro === 'pin') { pinSessao = ''; $('#painel-pin').classList.remove('oculto'); $('#painel-conteudo').classList.add('oculto'); }
+      erro.textContent = r.mensagem || 'Não foi possível abrir o painel.';
+      return;
+    }
+    pinSessao = pin;
+    $('#pin-painel').value = '';
+    $('#painel-pin').classList.add('oculto');
+    $('#painel-conteudo').classList.remove('oculto');
+    renderizarPainel(r);
+  } catch (e) {
+    erro.textContent = 'Não foi possível abrir o painel. Confira a internet.';
+  } finally {
+    btns.forEach((b) => { b.disabled = false; });
+  }
+}
+
+function renderizarPainel(r) {
+  const s = r.resumo;
+  $('#painel-atualizado').textContent = `Atualizado em ${r.atualizadoEm}. Nenhum dado de cliente aparece aqui.`;
+  const tiles = [
+    ['Termos assinados', String(s.total), ''],
+    ['Neste mês', String(s.mes), ''],
+    ['Valor dos aparelhos vendidos', reais0.format(s.valor), ''],
+    ['Ticket médio', reais0.format(s.total ? s.valor / s.total : 0), ''],
+    ['Com aparelho na troca', String(s.comTroca), s.total ? `${Math.round((s.comTroca / s.total) * 100)}% dos termos` : ''],
+    ['Recebido em usados', reais0.format(s.valorUsados), ''],
+    ['Vias enviadas por e-mail', String(s.emails), '']
+  ];
+  $('#painel-tiles').innerHTML = tiles.map(([rot, num, det]) =>
+    `<div class="tile"><div class="rot">${escapar(rot)}</div><div class="num">${escapar(num)}</div>${det ? `<div class="det">${escapar(det)}</div>` : ''}</div>`).join('');
+
+  // Colunas por mês (uma série, uma cor; valor escrito em cima de cada coluna)
+  const max = Math.max(1, ...r.porMes.map((m) => m.termos));
+  $('#painel-meses').innerHTML = r.porMes.map((m) => {
+    const [ano, mes] = m.mes.split('-');
+    const h = (m.termos / max) * 100;
+    const dica = `${MESES_CURTOS[Number(mes) - 1]}/${ano}: ${m.termos} termo(s), ${reais0.format(m.valor)}`;
+    return `<div class="coluna" title="${escapar(dica)}"><span class="qtd" style="bottom:calc(${h}% + 2px)">${m.termos || ''}</span><div class="valor-barra${m.termos ? '' : ' zero'}" style="height:${h}%"></div></div>`;
+  }).join('');
+  $('#painel-meses').setAttribute('aria-label', r.porMes.map((m) => `${m.mes}: ${m.termos}`).join('; '));
+  $('#painel-meses-rotulos').innerHTML = r.porMes.map((m) => `<span>${MESES_CURTOS[Number(m.mes.split('-')[1]) - 1]}</span>`).join('');
+
+  const barras = (alvo, itens) => {
+    const mx = Math.max(1, ...itens.map((i) => i.termos));
+    $(alvo).innerHTML = itens.length ? itens.map((i) =>
+      `<div class="barra" title="${escapar(i.nome)}: ${i.termos} termo(s)"><span class="nome">${escapar(i.nome)}</span>
+        <span class="trilho"><span class="valor-barra${i.termos ? '' : ' zero'}" style="width:${(i.termos / mx) * 82}%"></span><span class="qtd">${i.termos}</span></span></div>`).join('')
+      : '<p class="sub" style="margin:0">Sem termos ainda.</p>';
+  };
+  barras('#painel-modelos', r.modelos);
+  barras('#painel-pagamentos', r.pagamentos);
+  barras('#painel-grades', r.grades);
+}
+
 /* ═════════════════════════════ LIGAÇÕES ═════════════════════════════ */
 
 function iniciar() {
@@ -1876,6 +2004,16 @@ function iniciar() {
     ir('s-historico');
   });
   $('#btn-hist-voltar').addEventListener('click', () => { historico.length = 0; ir('s-inicio', { empilhar: false }); });
+  $('#btn-abrir-painel').addEventListener('click', () => {
+    $('#painel-pin').classList.toggle('oculto', !!pinSessao);
+    $('#painel-conteudo').classList.add('oculto');
+    ir('s-painel');
+    if (pinSessao) carregarPainel();
+  });
+  $('#btn-carregar-painel').addEventListener('click', carregarPainel);
+  $('#pin-painel').addEventListener('keydown', (e) => { if (e.key === 'Enter') carregarPainel(); });
+  $('#btn-atualizar-painel').addEventListener('click', carregarPainel);
+  $('#btn-painel-voltar').addEventListener('click', () => { historico.length = 0; ir('s-inicio', { empilhar: false }); });
   $('#btn-buscar').addEventListener('click', buscarHistorico);
   $('#busca-hist').addEventListener('keydown', (e) => { if (e.key === 'Enter') buscarHistorico(); });
 
@@ -1978,6 +2116,11 @@ function iniciar() {
   });
 }
 
+// Link direto para o painel: murilonegocios.com.br/termo/#painel
+function abrirPeloEndereco() {
+  if (location.hash === '#painel') $('#btn-abrir-painel').click();
+}
+
 function irRevisao() {
   renderizarTermoHtml($('#termo-revisao'), montarTermo(estado));
   $('#termo-revisao').scrollTop = 0;
@@ -1985,6 +2128,7 @@ function irRevisao() {
 }
 
 iniciar();
+abrirPeloEndereco();
 </script>
 </body>
 </html>
