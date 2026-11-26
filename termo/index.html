@@ -250,7 +250,11 @@
         <div class="campo"><label for="a-arm">Capacidade de armazenamento</label><input id="a-arm" data-campo="aparelho.armazenamento" list="lista-armazenamento" autocomplete="off"><div class="msg-erro"></div></div>
         <div class="campo"><label for="a-bateria">Saúde da bateria (%)</label><input id="a-bateria" data-campo="aparelho.bateria" inputmode="numeric" maxlength="3" autocomplete="off"><div class="msg-erro"></div></div>
         <div class="grupo inteiro" data-grupo="aparelho.condicao"><span class="titulo">Condição do aparelho</span><div class="opcoes"></div><div class="msg-erro"></div></div>
-        <div class="campo inteiro"><label for="a-estado">Estado físico / avarias</label><input id="a-estado" data-campo="aparelho.estado" autocomplete="off"><div class="msg-erro"></div></div>
+        <div class="campo"><label for="a-grade">Estado físico (grade)</label>
+          <select id="a-grade" data-campo="aparelho.grade">
+            <option value="">Escolha</option><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option>
+          </select><div class="msg-erro"></div></div>
+        <div class="campo inteiro oculto" id="campo-estado-obs"><label for="a-estado-obs">Observações do estado físico <span class="dica">· obrigatório a partir da grade B</span></label><input id="a-estado-obs" data-campo="aparelho.estadoObs" autocomplete="off" placeholder="Ex.: risco leve na lateral esquerda"><div class="msg-erro"></div></div>
         <div class="grupo" data-grupo="aparelho.funcionamento"><span class="titulo">Funcionamento</span><div class="opcoes"></div><div class="msg-erro"></div></div>
         <div class="grupo" data-grupo="aparelho.bloqueio"><span class="titulo">Bloqueio de Ativação / Buscar iPhone</span><div class="opcoes"></div><div class="msg-erro"></div></div>
         <div class="campo inteiro"><label for="a-testes">Testes realizados</label><input id="a-testes" data-campo="aparelho.testes" autocomplete="off"><div class="msg-erro"></div></div>
@@ -366,6 +370,7 @@
         <div class="campo"><label for="c-compl">Complemento <span class="dica">· opcional</span></label><input id="c-compl" data-campo="comprador.complemento" autocomplete="address-line2"></div>
         <div class="campo"><label for="c-bairro">Bairro</label><input id="c-bairro" data-campo="comprador.bairro" autocomplete="off"><div class="msg-erro"></div></div>
         <div class="campo inteiro"><label for="c-cidade">Cidade/UF</label><input id="c-cidade" data-campo="comprador.cidade" autocomplete="off" placeholder="Ex.: Osasco/SP"><div class="msg-erro"></div></div>
+        <div class="campo inteiro"><label for="c-email">E-mail <span class="dica">· opcional, para receber a sua via do termo</span></label><input id="c-email" type="email" data-campo="comprador.email" autocomplete="email" inputmode="email" autocapitalize="off"><div class="msg-erro"></div></div>
       </div>
     </div>
     <div class="acoes">
@@ -469,6 +474,7 @@
     <p class="sub" id="final-resumo"></p>
     <div class="status andamento" id="st-pdf"><span class="ponto"></span><div><b>PDF</b><div class="msg">Gerando…</div></div></div>
     <div class="status" id="st-drive"><span class="ponto"></span><div><b>Drive da loja</b><div class="msg">Aguardando…</div></div></div>
+    <div class="status oculto" id="st-email"><span class="ponto"></span><div><b>E-mail do cliente</b><div class="msg">Aguardando…</div></div></div>
     <div class="acoes">
       <button class="btn btn-whats" type="button" id="btn-enviar-cliente" disabled>Enviar ao cliente</button>
       <button class="btn btn-sec oculto" type="button" id="btn-baixar-contingencia">Baixar PDF (o Drive falhou)</button>
@@ -809,8 +815,7 @@ function montarTermo(est, opcoes = {}) {
     [T('Capacidade de Armazenamento: '), campo(a.armazenamento, 24)],
     [T('Saúde da Bateria: '), campo(a.bateria, 18), T(' %')],
     [T('Condição do Aparelho: '), opc(a.condicao === 'novo', 'Novo'), ESP, opc(a.condicao === 'seminovo', 'Seminovo'), ESP, opc(a.condicao === 'recondicionado', 'Recondicionado')],
-    [T('Estado Físico/Avarias: '), campo(a.estado, 33)],
-    [T('Acessórios: '), campo(a.acessorios, 43)],
+    [T('Estado Físico/Avarias: '), campo(estadoFisico(a), 33)],
     [T('Funcionamento: '), opc(a.funcionamento === 'testado', 'Testado e aprovado'), ESP, opc(a.funcionamento === 'nao_testado', 'Não testado')],
     [T('Testes Realizados: '), campo(a.testes, 38)],
     [T('Bloqueio de Ativação/Buscar iPhone: '), opc(a.bloqueio === 'desativado', 'Desativado'), ESP, opc(a.bloqueio === 'nao_se_aplica', 'Não se aplica')]
@@ -902,6 +907,13 @@ function montarTermo(est, opcoes = {}) {
   });
   blocos.push({ tipo: 'assinaturas' });
   return blocos;
+}
+
+// "Grade A" ou "Grade B – risco leve na lateral"
+function estadoFisico(a) {
+  if (!a.grade) return '';
+  const obs = limpar(a.estadoObs);
+  return `Grade ${a.grade}` + (obs ? ` – ${obs}` : '');
 }
 
 function enderecoCompleto(c) {
@@ -1354,6 +1366,12 @@ function montarFormularios() {
     if (grupo) { grupo.classList.remove('invalido'); const m = $(':scope > .msg-erro', grupo); if (m) m.textContent = ''; }
   });
 
+  $('#a-grade').addEventListener('change', (e) => {
+    const g = e.target.value;
+    $('#campo-estado-obs').classList.toggle('oculto', !g || g === 'A');
+    $('#campo-estado-obs label .dica').textContent = g && g !== 'A' ? '· obrigatório' : '· opcional';
+  });
+
   // Máscaras
   $$('[data-moeda]').forEach((el) => el.addEventListener('input', () => { el.value = formatarCentavos(centavosDe(el.value)); atualizarResumoTradein(); }));
   ['#a-bateria', '#t-parcelas', '#p-parcelas'].forEach((s) => $(s).addEventListener('input', (e) => { e.target.value = soDigitos(e.target.value); }));
@@ -1383,6 +1401,7 @@ function lerTela(tela) {
 
 function limparFormularios() {
   $$('[data-campo]').forEach((el) => { el.value = el.id === 'a-marca' ? 'Apple' : ''; });
+  $('#campo-estado-obs').classList.add('oculto');
   $$('input[type=radio], .aceite input').forEach((el) => { el.checked = false; });
   $('#bloco-tradein').classList.add('oculto');
   $$('.campo-parcelas').forEach((el) => el.classList.add('oculto'));
@@ -1415,7 +1434,10 @@ function obrigatorio(sel, msg = 'Preencha este campo.') {
 
 function validarAparelho() {
   let ok = true;
-  ['#a-marca', '#a-modelo', '#a-cor', '#a-arm', '#a-estado', '#a-testes'].forEach((s) => { ok = obrigatorio(s) && ok; });
+  ['#a-marca', '#a-modelo', '#a-cor', '#a-arm', '#a-testes'].forEach((s) => { ok = obrigatorio(s) && ok; });
+  const grade = $('#a-grade').value;
+  if (!grade) ok = erroCampo($('#a-grade'), 'Escolha a grade.') && ok;
+  else if (grade !== 'A' && !limpar($('#a-estado-obs').value)) ok = erroCampo($('#a-estado-obs'), 'Descreva o estado físico (obrigatório a partir da grade B).') && ok;
   ok = obrigatorio('#a-imei') && ok; // sem validação de formato (pedido da loja)
   const bat = Number($('#a-bateria').value);
   if (!$('#a-bateria').value || bat < 1 || bat > 100) ok = erroCampo($('#a-bateria'), 'Informe de 1 a 100.') && ok;
@@ -1494,6 +1516,8 @@ function validarCliente() {
   if (!(tel.length === 10 || tel.length === 11) || Number(tel.slice(0, 2)) < 11) ok = erroCampo($('#c-tel'), 'Telefone com DDD inválido.') && ok;
   if (soDigitos($('#c-cep').value).length !== 8) ok = erroCampo($('#c-cep'), 'CEP com 8 dígitos.') && ok;
   ['#c-rua', '#c-num', '#c-bairro', '#c-cidade'].forEach((s) => { ok = obrigatorio(s) && ok; });
+  const email = limpar($('#c-email').value);
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) ok = erroCampo($('#c-email'), 'E-mail inválido. Deixe em branco se não quiser receber por e-mail.') && ok;
   return ok;
 }
 
@@ -1667,6 +1691,7 @@ async function finalizar() {
   registrarEvento('assinatura_murilo', `${estado.assinaturas.murilo.tracos} traço(s)`);
   ir('s-final');
   $('#final-codigo').textContent = estado.codigo;
+  $('#st-email').classList.add('oculto');
   $('#final-resumo').textContent = `${limpar(estado.dados.comprador.nome)} · ${limpar(estado.dados.aparelho.modelo)}`;
   definirStatus('#st-pdf', 'andamento', 'Gerando…');
   definirStatus('#st-drive', '', 'Aguardando o PDF…');
@@ -1753,6 +1778,12 @@ async function enviarAoDrive() {
       throw new Error(r.mensagem || 'O receptor recusou o termo.');
     }
     estado.resultadoDrive = r;
+    if (r.email) {
+      $('#st-email').classList.remove('oculto');
+      const destino = escapar(limpar(estado.dados.comprador.email));
+      if (r.email === 'Sim') definirStatus('#st-email', 'ok', `Via enviada para ${destino}.`);
+      else definirStatus('#st-email', 'erro', `Não enviado: ${escapar(r.email.replace(/^Não \(|\)$/g, ''))}. Use “Enviar ao cliente” pelo WhatsApp.`);
+    }
     definirStatus('#st-drive', 'ok', `Gravado no Drive e no Histórico de Termos. <a href="${escapar(r.linkPdf)}" target="_blank" rel="noopener">Abrir no Drive</a>`);
   } catch (e) {
     const msg = e.name === 'AbortError' ? 'A internet demorou demais.' : e.message;
