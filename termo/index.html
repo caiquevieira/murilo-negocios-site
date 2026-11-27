@@ -244,6 +244,9 @@
   table.termos tbody tr:hover { background: var(--gold-50); }
   table.termos a { color: var(--gold-700); font-weight: 600; }
   .tabela-rodape { font-size: 13px; color: var(--ink-mute); margin-top: 8px; }
+  table.termos select.status { min-height: 36px; padding: 4px 8px; border-radius: 8px; font-size: 14px; width: auto; }
+  table.termos tr.incompleto td { color: var(--ink-mute); }
+  table.termos tr.incompleto select.status { border-color: var(--erro); color: var(--erro); }
   @media (max-width: 700px) { .grade-graficos { grid-template-columns: 1fr; } }
   .oculto { display: none !important; }
 </style>
@@ -258,8 +261,21 @@
 
 <main>
 
+  <!-- ═════════ ENTRADA DA LOJA (PIN + captcha) ═════════ -->
+  <section class="tela ativa" id="s-entrar">
+    <span class="rotulo-secao">Acesso restrito</span>
+    <h1>Entrar</h1>
+    <p class="sub">Área da Murilo Negócios. Digite o PIN da loja para continuar.</p>
+    <div class="cartao" style="max-width:420px">
+      <div class="campo"><label for="pin-entrar">PIN da loja</label><input id="pin-entrar" type="password" inputmode="numeric" autocomplete="off" enterkeyhint="go"></div>
+      <div id="captcha" style="margin-top:14px;min-height:0"></div>
+      <div class="msg-erro" id="erro-entrar"></div>
+      <div class="acoes"><button class="btn btn-principal" type="button" id="btn-entrar">Entrar</button></div>
+    </div>
+  </section>
+
   <!-- ═════════ INÍCIO ═════════ -->
-  <section class="tela ativa" id="s-inicio">
+  <section class="tela" id="s-inicio">
     <span class="rotulo-secao">Balcão</span>
     <h1>Termo de venda e troca</h1>
     <p class="sub">Preencha o aparelho, entregue o tablet ao cliente para conferir e assinar, e o termo vai assinado para o Drive da loja.</p>
@@ -563,7 +579,7 @@
           <input id="filtro-tabela" type="search" placeholder="Filtrar por nome, CPF, IMEI, código…" autocomplete="off" aria-label="Filtrar a tabela">
         </div>
         <div class="rolagem-tabela"><table class="termos"><thead><tr>
-          <th>Data</th><th>Código</th><th>Comprador</th><th>CPF/CNPJ</th><th>Telefone</th><th>Modelo vendido</th><th>IMEI</th><th>Grade</th>
+          <th>Status</th><th>Data</th><th>Código</th><th>Comprador</th><th>CPF/CNPJ</th><th>Telefone</th><th>Modelo vendido</th><th>IMEI</th><th>Grade</th>
           <th>Troca</th><th>Modelo recebido</th><th>IMEI recebido</th><th class="num">Valor</th><th class="num">Usado</th><th class="num">Saldo/pago</th>
           <th>Pagamento</th><th>E-mail</th><th>E-mail enviado</th><th>PDF</th>
         </tr></thead><tbody id="tabela-termos"></tbody></table></div>
@@ -694,6 +710,8 @@
 const CONFIG = {
   // URL /exec do receptor no Google Apps Script (ver apps-script/receptor-termo/README.md).
   // Vazia = modo de teste: gera e baixa o PDF, mas não grava no Drive.
+  // Captcha Cloudflare Turnstile na entrada: cole a chave do site (pública). Vazio = sem captcha.
+  TURNSTILE_SITEKEY: '',
   RECEPTOR_URL: 'https://script.google.com/macros/s/AKfycbzno64MvdNksuLGx5yuUIOkzz-EK-7jFlYaEK23-LFowAKJygCHghH3t-DGw6SJCFck/exec',
   CIDADE_TERMO: 'Osasco/SP',
   FUSO: 'America/Sao_Paulo',
@@ -703,7 +721,7 @@ const CONFIG = {
 /* ═════════════════════════════ ESTADO (só em memória) ═════════════════════════════ */
 
 let estado = null;
-let pinSessao = '';        // PIN conferido, só enquanto a página estiver aberta
+let pinSessao = '';        // sessão da loja (devolvida pelo receptor ao entrar com o PIN), só na memória desta página
 let imagens = null;        // timbrados carregados para o PDF
 const pads = {};
 
@@ -1832,15 +1850,18 @@ async function chamarReceptor(corpo) {
       signal: ctrl.signal
     });
     if (!r.ok) throw new Error(`Receptor respondeu ${r.status}.`);
-    return await r.json();
+    const json = await r.json();
+    if (json && json.erro === 'sessao') exigirEntrada(json.mensagem);
+    return json;
   } finally {
     clearTimeout(t);
   }
 }
 
+/** Confere o PIN digitado de novo (assinatura da loja). Exige a sessão aberta na entrada. */
 async function conferirPin(pin) {
   if (!CONFIG.RECEPTOR_URL) return { ok: true, semReceptor: true };
-  return chamarReceptor({ acao: 'verificar_pin', pin });
+  return chamarReceptor({ acao: 'conferir_pin', pin: pinSessao, pinConfirmacao: pin });
 }
 
 /* ═════════════════════════════ FINALIZAÇÃO ═════════════════════════════ */
@@ -1849,20 +1870,22 @@ async function finalizar() {
   const btn = $('#btn-finalizar');
   if (!assinaturaValida('pad-murilo', '#erro-pad-murilo')) return;
 
-  const pin = pinSessao || $('#pin-final').value;
-  if (CONFIG.RECEPTOR_URL && !pinSessao) {
+  // A assinatura da loja sempre exige o PIN de novo (fica registrado na auditoria)
+  const pin = $('#pin-final').value;
+  $('#erro-pin-final').textContent = '';
+  if (CONFIG.RECEPTOR_URL) {
     if (!pin) { $('#erro-pin-final').textContent = 'Digite o PIN da loja.'; return; }
     btn.disabled = true; btn.textContent = 'Conferindo PIN…';
     try {
       const r = await conferirPin(pin);
-      if (!r.ok) { $('#erro-pin-final').textContent = r.mensagem || 'PIN incorreto.'; return; }
-      pinSessao = pin;
+      if (!r.ok) { if (r.erro !== 'sessao') $('#erro-pin-final').textContent = r.mensagem || 'PIN incorreto.'; return; }
     } catch (e) {
-      // Sem internet: segue, gera e baixa o PDF; o envio ao Drive fica para "Tentar de novo"
-      pinSessao = pin;
+      $('#erro-pin-final').textContent = 'Sem conexão para conferir o PIN. Confira a internet e tente de novo.';
+      return;
     } finally {
       btn.disabled = false; btn.textContent = 'Finalizar e gerar PDF';
     }
+    $('#pin-final').value = '';
   }
 
   estado.assinaturas.murilo = await exportarAssinatura('pad-murilo');
@@ -1974,7 +1997,7 @@ async function enviarAoDrive() {
     $('#btn-reenviar-drive').classList.remove('oculto');
     // Download só como contingência: depois de falhar também no "Tentar de novo"
     $('#btn-baixar-contingencia').classList.toggle('oculto', !contingencia);
-    if (!pinSessao) { $('#btn-reenviar-drive').textContent = 'Digitar o PIN e gravar de novo'; }
+    if (!pinSessao) { $('#btn-reenviar-drive').textContent = 'Entrar de novo e gravar'; }
   }
 }
 
@@ -2107,7 +2130,8 @@ function renderizarPainel(r) {
     ['Ticket médio', reais0.format(s.total ? s.valor / s.total : 0), ''],
     ['Com aparelho na troca', String(s.comTroca), s.total ? `${Math.round((s.comTroca / s.total) * 100)}% dos termos` : ''],
     ['Recebido em usados', reais0.format(s.valorUsados), ''],
-    ['Vias enviadas por e-mail', String(s.emails), '']
+    ['Vias enviadas por e-mail', String(s.emails), ''],
+    ['Incompletos', String(s.incompletos || 0), 'fora da conta do painel']
   ];
   $('#painel-tiles').innerHTML = tiles.map(([rot, num, det]) =>
     `<div class="tile"><div class="rot">${escapar(rot)}</div><div class="num">${escapar(num)}</div>${det ? `<div class="det">${escapar(det)}</div>` : ''}</div>`).join('');
@@ -2148,13 +2172,15 @@ function renderizarTabela() {
     return fd.length >= 3 && [t.documento, t.telefone, t.imei, t.imeiRecebido].some((v) => soDigitos(v).includes(fd));
   });
   const c = (v) => escapar(v == null ? '' : String(v));
-  $('#tabela-termos').innerHTML = visiveis.map((t) => `<tr>
+  $('#tabela-termos').innerHTML = visiveis.map((t) => `<tr class="${t.status === 'Incompleto' ? 'incompleto' : ''}">
+    <td><select class="status" data-status-codigo="${c(t.codigo)}" aria-label="Status do termo ${c(t.codigo)}">
+      <option${t.status !== 'Incompleto' ? ' selected' : ''}>Finalizado</option><option${t.status === 'Incompleto' ? ' selected' : ''}>Incompleto</option></select></td>
     <td>${c(t.data)}</td><td>${c(t.codigo)}</td><td>${c(t.comprador)}</td><td>${c(t.documento)}</td><td>${c(t.telefone)}</td>
     <td>${c(t.modelo)}</td><td>${c(t.imei)}</td><td>${c(t.grade)}</td><td>${c(t.tradein)}</td><td>${c(t.modeloRecebido)}</td><td>${c(t.imeiRecebido)}</td>
     <td class="num">${t.valor ? reais2.format(t.valor) : ''}</td><td class="num">${t.valorUsado ? reais2.format(t.valorUsado) : ''}</td><td class="num">${t.saldo ? reais2.format(t.saldo) : ''}</td>
     <td>${c(t.pagamento)}</td><td>${c(t.email)}</td><td>${c(t.emailEnviado)}</td>
     <td>${t.linkPdf ? `<a href="${c(t.linkPdf)}" target="_blank" rel="noopener">Abrir</a>` : ''}</td></tr>`).join('')
-    || '<tr><td colspan="18" style="text-align:center;color:var(--ink-mute)">Nenhum termo.</td></tr>';
+    || '<tr><td colspan="19" style="text-align:center;color:var(--ink-mute)">Nenhum termo.</td></tr>';
   $('#tabela-rodape').textContent = `${visiveis.length} de ${linhasTabela.length} termo(s)` +
     (linhasTabela.length >= 500 ? ' · mostrando os 500 mais recentes' : '') + ' · o PDF abre no Drive, logado na conta da loja.';
 }
@@ -2339,10 +2365,78 @@ async function cancelarPendente(codigo) {
   }
 }
 
+/* ═════════════════════════════ ENTRADA DA LOJA ═════════════════════════════ */
+
+let captchaToken = '';
+let captchaWidget = null;
+let telaAposEntrar = 's-inicio';
+
+function carregarCaptcha() {
+  if (!CONFIG.TURNSTILE_SITEKEY || window.turnstile) return;
+  window.aoCarregarCaptcha = () => {
+    captchaWidget = window.turnstile.render('#captcha', {
+      sitekey: CONFIG.TURNSTILE_SITEKEY, language: 'pt-br', theme: 'light',
+      callback: (t) => { captchaToken = t; },
+      'expired-callback': () => { captchaToken = ''; },
+      'error-callback': () => { captchaToken = ''; }
+    });
+  };
+  const sc = document.createElement('script');
+  sc.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=aoCarregarCaptcha';
+  sc.async = true; sc.defer = true;
+  document.head.appendChild(sc);
+}
+
+function reiniciarCaptcha() {
+  captchaToken = '';
+  if (window.turnstile && captchaWidget !== null) window.turnstile.reset(captchaWidget);
+}
+
+/** Leva para a tela de entrada; depois de entrar, volta para onde estava (o termo em andamento continua na memória). */
+function exigirEntrada(mensagem = '') {
+  pinSessao = '';
+  const atual = $('.tela.ativa');
+  if (atual && atual.id !== 's-entrar') telaAposEntrar = atual.id;
+  $('#erro-entrar').textContent = mensagem;
+  $('#pin-entrar').value = '';
+  $$('.tela').forEach((t) => t.classList.toggle('ativa', t.id === 's-entrar'));
+  $('#indicador-fase').innerHTML = '';
+  carregarCaptcha();
+  reiniciarCaptcha();
+  setTimeout(() => $('#pin-entrar').focus(), 50);
+}
+
+async function entrar() {
+  const erro = $('#erro-entrar');
+  erro.textContent = '';
+  const pin = $('#pin-entrar').value;
+  if (!pin) { erro.textContent = 'Digite o PIN da loja.'; return; }
+  if (CONFIG.TURNSTILE_SITEKEY && !captchaToken) { erro.textContent = 'Aguarde a verificação de segurança terminar e tente de novo.'; return; }
+  const btn = $('#btn-entrar');
+  btn.disabled = true; btn.textContent = 'Entrando…';
+  try {
+    const r = await chamarReceptor({ acao: 'entrar', pin, captcha: captchaToken });
+    if (!r.ok) { erro.textContent = r.mensagem || 'Não foi possível entrar.'; reiniciarCaptcha(); return; }
+    pinSessao = r.sessao; // a sessão (não o PIN) fica só na memória desta página
+    $('#pin-entrar').value = '';
+    const destino = telaAposEntrar || 's-inicio';
+    telaAposEntrar = 's-inicio';
+    $$('.tela').forEach((t) => t.classList.toggle('ativa', t.id === destino));
+    if (destino === 's-inicio' && location.hash === '#painel') $('#btn-abrir-painel').click();
+  } catch (e) {
+    erro.textContent = 'Sem conexão. Confira a internet e tente de novo.';
+    reiniciarCaptcha();
+  } finally {
+    btn.disabled = false; btn.textContent = 'Entrar';
+  }
+}
+
 /* ═════════════════════════════ LIGAÇÕES ═════════════════════════════ */
 
 function iniciar() {
   montarFormularios();
+  $('#btn-entrar').addEventListener('click', entrar);
+  $('#pin-entrar').addEventListener('keydown', (e) => { if (e.key === 'Enter') entrar(); });
   if (!CONFIG.RECEPTOR_URL) $('#aviso-receptor').classList.remove('oculto');
   carregarImagens().catch(() => { /* tenta de novo na hora do PDF */ });
 
@@ -2374,6 +2468,24 @@ function iniciar() {
   $('#pin-painel').addEventListener('keydown', (e) => { if (e.key === 'Enter') carregarPainel(); });
   $('#btn-atualizar-painel').addEventListener('click', carregarPainel);
   $('#filtro-tabela').addEventListener('input', renderizarTabela);
+  $('#tabela-termos').addEventListener('change', async (e) => {
+    const sel = e.target.closest('select[data-status-codigo]');
+    if (!sel) return;
+    const codigo = sel.dataset.statusCodigo, status = sel.value;
+    const anterior = status === 'Incompleto' ? 'Finalizado' : 'Incompleto';
+    if (status === 'Incompleto' && !confirm(`Marcar o termo ${codigo} como Incompleto? Ele sai da conta do painel (continua na planilha e pode voltar a Finalizado).`)) { sel.value = anterior; return; }
+    sel.disabled = true;
+    try {
+      const r = await chamarReceptor({ acao: 'alterar_status', pin: pinSessao, codigo, status });
+      if (!r.ok) throw new Error(r.mensagem || 'Não foi possível alterar.');
+      await carregarPainel(); // recalcula números e gráficos sem a linha
+    } catch (err) {
+      sel.value = anterior;
+      alert(`Não foi possível alterar o status: ${err.message}`);
+    } finally {
+      sel.disabled = false;
+    }
+  });
   $('#btn-painel-voltar').addEventListener('click', () => {
     // Ao sair, apaga da tela os dados de clientes da tabela
     linhasTabela = []; $('#tabela-termos').innerHTML = ''; $('#painel-conteudo').classList.add('oculto');
@@ -2448,7 +2560,7 @@ function iniciar() {
   $('#btn-sou-murilo').addEventListener('click', () => {
     const d = estado.dados;
     $('#resumo-murilo').textContent = `${limpar(d.comprador.nome)} assinou o termo ${estado.codigo} (${limpar(d.aparelho.modelo)}). Assine para concluir.`;
-    $('#cartao-pin').classList.toggle('oculto', !CONFIG.RECEPTOR_URL || !!pinSessao);
+    $('#cartao-pin').classList.toggle('oculto', !CONFIG.RECEPTOR_URL);
     ir('s-murilo', { empilhar: false });
   });
   $('#btn-finalizar').addEventListener('click', finalizar);
@@ -2488,12 +2600,8 @@ function iniciar() {
 
   $('#btn-enviar-cliente').addEventListener('click', enviarAoCliente);
   $('#btn-baixar-contingencia').addEventListener('click', baixarPdf);
-  $('#btn-reenviar-drive').addEventListener('click', async () => {
-    if (!pinSessao) {
-      const pin = prompt('PIN da loja');
-      if (!pin) return;
-      pinSessao = pin;
-    }
+  $('#btn-reenviar-drive').addEventListener('click', () => {
+    if (!pinSessao) { exigirEntrada('Entre de novo para gravar o termo no Drive.'); return; }
     enviarAoDrive();
   });
   $('#btn-novo-termo').addEventListener('click', () => {
@@ -2517,8 +2625,10 @@ function iniciar() {
 
 // Link direto para o painel: murilonegocios.com.br/termo/#painel
 function abrirPeloEndereco() {
-  if (location.hash === '#painel') $('#btn-abrir-painel').click();
-  if (location.hash.startsWith(PREFIXO_LINK)) abrirComoCliente(location.hash.slice(PREFIXO_LINK.length));
+  // Cliente com link a distância: não passa pela entrada da loja (o link de uso único é a autorização)
+  if (location.hash.startsWith(PREFIXO_LINK)) { abrirComoCliente(location.hash.slice(PREFIXO_LINK.length)); return; }
+  // Todo o resto exige o PIN da loja (o #painel abre depois de entrar)
+  exigirEntrada();
 }
 
 function irRevisao() {
