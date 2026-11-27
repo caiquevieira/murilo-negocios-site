@@ -33,6 +33,7 @@
   * { box-sizing: border-box; }
   html { -webkit-text-size-adjust: 100%; }
   body {
+    overflow-x: hidden;
     margin: 0; background: var(--mist); color: var(--ink);
     font: 18px/1.45 var(--sans); -webkit-font-smoothing: antialiased;
     min-height: 100vh;
@@ -147,6 +148,7 @@
   .termo-leitura {
     background: #fff; border-radius: var(--raio); padding: 28px 26px;
     font: 17px/1.6 var(--serif); color: #111; border: 1px solid var(--line); scroll-behavior: smooth;
+    overflow-wrap: anywhere; /* linhas de sublinhado ("____") não podem alargar a página no celular */
   }
   .termo-leitura .t-titulo { text-align: center; font-weight: 700; margin: 0 0 22px; }
   .termo-leitura .t-secao { font-weight: 700; margin: 26px 0 10px; display: flex; gap: 12px; }
@@ -271,6 +273,10 @@
         <strong>Histórico</strong>
         <span>Buscar por nome, CPF, IMEI ou código e abrir o PDF.</span>
       </button>
+      <button class="botao-grande claro largo" type="button" id="btn-abrir-pendentes">
+        <strong>Pendentes a distância</strong>
+        <span>Termos enviados por link: veja quem já assinou e finalize com a assinatura da loja.</span>
+      </button>
       <button class="botao-grande claro largo" type="button" id="btn-abrir-painel">
         <strong>Painel</strong>
         <span>Números dos termos assinados: total, mês, modelos, pagamento e grade. Exige o PIN.</span>
@@ -382,7 +388,8 @@
     <div class="termo-leitura" id="termo-revisao"></div>
     <div class="acoes">
       <button class="btn btn-sec" type="button" data-voltar>Corrigir</button>
-      <button class="btn btn-ouro" type="button" id="btn-entregar">Entregar ao cliente</button>
+      <button class="btn btn-sec" type="button" id="btn-enviar-link">Enviar link (a distância)</button>
+      <button class="btn btn-ouro" type="button" id="btn-entregar">Entregar o tablet ao cliente</button>
     </div>
   </section>
 
@@ -565,6 +572,78 @@
       <div class="acoes"><button class="btn btn-sec" type="button" id="btn-atualizar-painel">Atualizar</button></div>
     </div>
     <div class="acoes"><button class="btn btn-sec" type="button" id="btn-painel-voltar">Voltar ao início</button></div>
+  </section>
+
+  <!-- ═════════ A DISTÂNCIA: GERAR LINK (Murilo) ═════════ -->
+  <section class="tela" id="s-link">
+    <span class="rotulo-secao">Venda a distância</span>
+    <h1>Enviar link ao cliente</h1>
+    <p class="sub">O cliente confere, preenche os dados, tira a selfie e assina no próprio celular. Depois o termo aparece em <b>Pendentes</b> para você assinar e finalizar. O link é de uso único e vale por 72 horas.</p>
+    <div class="cartao" id="link-pin">
+      <div class="campo" style="max-width:320px"><label for="pin-link">PIN da loja</label><input id="pin-link" type="password" inputmode="numeric" autocomplete="off" enterkeyhint="go"></div>
+      <div class="msg-erro" id="erro-link"></div>
+      <div class="acoes"><button class="btn btn-sec" type="button" data-voltar>Voltar</button><button class="btn btn-ouro" type="button" id="btn-gerar-link">Gerar link</button></div>
+    </div>
+    <div class="cartao oculto" id="link-pronto">
+      <p style="margin:0 0 8px"><b>Link gerado.</b> Válido até <span id="link-expira"></span>.</p>
+      <input id="link-url" type="text" readonly aria-label="Link para o cliente">
+      <div class="acoes">
+        <button class="btn btn-whats" type="button" id="btn-link-whats">Enviar pelo WhatsApp</button>
+        <button class="btn btn-sec" type="button" id="btn-link-copiar">Copiar link</button>
+      </div>
+      <p class="aviso">O link não fica salvo neste aparelho. Envie agora; se perder, cancele em Pendentes e gere outro.</p>
+      <div class="acoes"><button class="btn btn-principal" type="button" id="btn-link-fim">Voltar ao início</button></div>
+    </div>
+  </section>
+
+  <!-- ═════════ A DISTÂNCIA: CLIENTE ENVIANDO ═════════ -->
+  <section class="tela" id="s-remoto-fim">
+    <div class="passagem">
+      <div class="icone" aria-hidden="true">✍️</div>
+      <h1 id="remoto-fim-titulo">Enviando sua assinatura…</h1>
+      <p id="remoto-fim-texto">Não feche esta página.</p>
+      <button class="btn btn-ouro oculto" type="button" id="btn-remoto-reenviar">Tentar de novo</button>
+    </div>
+  </section>
+
+  <!-- ═════════ A DISTÂNCIA: LINK INVÁLIDO ═════════ -->
+  <section class="tela" id="s-link-erro">
+    <div class="passagem">
+      <div class="icone" aria-hidden="true">🔗</div>
+      <h1>Não foi possível abrir o termo</h1>
+      <p id="link-erro-texto"></p>
+    </div>
+  </section>
+
+  <!-- ═════════ PENDENTES (Murilo) ═════════ -->
+  <section class="tela" id="s-pendentes">
+    <span class="rotulo-secao">Venda a distância</span>
+    <h1>Pendentes</h1>
+    <p class="sub">Termos enviados por link. Quando o cliente assinar, confira e assine pela loja para finalizar.</p>
+    <div class="cartao" id="pend-pin">
+      <div class="campo" style="max-width:320px"><label for="pin-pend">PIN da loja</label><input id="pin-pend" type="password" inputmode="numeric" autocomplete="off" enterkeyhint="go"></div>
+      <div class="msg-erro" id="erro-pin-pend"></div>
+      <div class="acoes"><button class="btn btn-principal" type="button" id="btn-entrar-pend">Entrar</button></div>
+    </div>
+    <div class="cartao oculto" id="pend-lista"></div>
+    <div class="msg-erro" id="erro-pend"></div>
+    <div class="acoes"><button class="btn btn-sec" type="button" id="btn-pend-atualizar">Atualizar</button><button class="btn btn-sec" type="button" id="btn-pend-voltar">Voltar ao início</button></div>
+  </section>
+
+  <!-- ═════════ PENDENTE: CONFERIR ANTES DE ASSINAR (Murilo) ═════════ -->
+  <section class="tela" id="s-pend-conferir">
+    <span class="rotulo-secao">Venda a distância</span>
+    <h1>Confira o termo assinado pelo cliente</h1>
+    <p class="sub" id="pend-resumo"></p>
+    <div class="selfie-area" style="margin-bottom:16px">
+      <div class="previa-selfie com-foto" id="pend-selfie" role="img" aria-label="Selfie do cliente com documento" style="max-width:280px;width:100%;justify-self:center"></div>
+      <div class="cartao"><b>Assinatura do comprador</b><img id="pend-assinatura" alt="Assinatura do comprador" style="display:block;width:100%;margin-top:12px"></div>
+    </div>
+    <div class="termo-leitura" id="termo-pendente"></div>
+    <div class="acoes">
+      <button class="btn btn-sec" type="button" id="btn-pend-cancelar">Cancelar este termo</button>
+      <button class="btn btn-ouro" type="button" id="btn-pend-assinar">Assinar pela loja</button>
+    </div>
   </section>
 
   <!-- ═════════ HISTÓRICO ═════════ -->
@@ -1294,8 +1373,13 @@ async function gerarPdf(est, ctx) {
   linhaInfo('Aparelho vendido', `${limpar(d.aparelho.modelo)} · IMEI ${limpar(d.aparelho.imei)}`);
   if (d.tradein.houve) linhaInfo('Aparelho recebido', `${limpar(d.tradein.aparelho.modelo)} · IMEI ${limpar(d.tradein.aparelho.imei)}`);
   linhaInfo('Vendedor', 'Murilo Negócios LTDA. · CNPJ 63.992.373/0001-06 (assinatura e PIN da loja)');
-  linhaInfo('Local', `Estabelecimento do VENDEDOR, ${CONFIG.CIDADE_TERMO} (assinatura presencial no tablet da loja)`);
-  linhaInfo('Navegador', navigator.userAgent);
+  if (est.remoto) {
+    linhaInfo('Local', 'A distância: o COMPRADOR assinou em aparelho próprio, pelo link de uso único enviado pelo VENDEDOR; o VENDEDOR assinou depois, no aparelho da loja');
+    linhaInfo('Navegador da loja', navigator.userAgent);
+  } else {
+    linhaInfo('Local', `Estabelecimento do VENDEDOR, ${CONFIG.CIDADE_TERMO} (assinatura presencial no tablet da loja)`);
+    linhaInfo('Navegador', navigator.userAgent);
+  }
 
   y += 6;
   doc.text(H('Eventos (horário de Brasília)', 10, 'bold', 0), PDF.ML, y); y += 15;
@@ -1308,7 +1392,10 @@ async function gerarPdf(est, ctx) {
     selfie: 'Selfie com documento capturada',
     assinatura_cliente: 'Assinatura do comprador',
     assinatura_murilo: 'Assinatura do vendedor (PIN conferido)',
-    pdf_gerado: 'PDF gerado'
+    pdf_gerado: 'PDF gerado',
+    link_gerado: 'Link para assinatura a distância gerado pelo vendedor',
+    link_aberto: 'Comprador abriu o link',
+    cliente_enviou: 'Assinatura do comprador recebida pelo link'
   };
   ctx.eventos.forEach((ev) => {
     garantir(26);
@@ -1651,33 +1738,39 @@ function atualizarBotaoLeitura() {
 
 /* ═════════════════════════════ SELFIE ═════════════════════════════ */
 
-async function processarSelfie(arquivo) {
-  $('#erro-selfie').textContent = '';
-  if (!arquivo || !/^image\//.test(arquivo.type)) { $('#erro-selfie').textContent = 'Não foi possível ler a foto. Tente de novo.'; return; }
-  const url = URL.createObjectURL(arquivo);
+/**
+ * Original: o arquivo da câmera, sem compressão nem redução, é o que vai para o Drive (e o que o hash prova).
+ * dataUrl: mesma resolução, só girada conforme o EXIF, em JPEG de qualidade máxima, para o PDF e a prévia.
+ */
+async function prepararSelfie(blob, tipo, lastModified) {
+  const url = URL.createObjectURL(blob);
   try {
-    // Original: o arquivo da câmera, sem compressão nem redução, é o que vai para o Drive (e o que o hash prova)
-    const bytes = new Uint8Array(await arquivo.arrayBuffer());
-    const original = await blobParaDataUrl(arquivo);
-    // Para o PDF e a prévia: mesma resolução, só girada conforme o celular indicou (EXIF), em JPEG de qualidade máxima
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    const original = await blobParaDataUrl(blob);
     const imagem = await new Promise((ok, falha) => { const i = new Image(); i.onload = () => ok(i); i.onerror = falha; i.src = url; });
     const cv = document.createElement('canvas');
     cv.width = imagem.naturalWidth; cv.height = imagem.naturalHeight;
     cv.getContext('2d').drawImage(imagem, 0, 0);
     const dataUrl = cv.toDataURL('image/jpeg', 1);
-    const idadeSeg = Math.max(0, Math.round((Date.now() - (arquivo.lastModified || Date.now())) / 1000));
-    estado.selfie = {
-      dataUrl, original, tipo: arquivo.type, sha256: await sha256Hex(bytes), bytes: bytes.length,
-      largura: imagem.naturalWidth, altura: imagem.naturalHeight, idadeSeg
-    };
+    const idadeSeg = lastModified ? Math.max(0, Math.round((Date.now() - lastModified) / 1000)) : 0;
+    return { dataUrl, original, tipo, sha256: await sha256Hex(bytes), bytes: bytes.length, largura: imagem.naturalWidth, altura: imagem.naturalHeight, idadeSeg };
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+async function processarSelfie(arquivo) {
+  $('#erro-selfie').textContent = '';
+  if (!arquivo || !/^image\//.test(arquivo.type)) { $('#erro-selfie').textContent = 'Não foi possível ler a foto. Tente de novo.'; return; }
+  try {
+    estado.selfie = await prepararSelfie(arquivo, arquivo.type, arquivo.lastModified || Date.now());
+    const dataUrl = estado.selfie.dataUrl;
     const p = $('#previa-selfie');
     p.style.backgroundImage = `url(${dataUrl})`; p.classList.add('com-foto'); p.textContent = '.';
     $('#btn-refazer-selfie').textContent = 'Tirar outra';
     $('#btn-selfie-ok').disabled = false;
   } catch (e) {
     $('#erro-selfie').textContent = 'Não foi possível ler a foto. Tente de novo.';
-  } finally {
-    URL.revokeObjectURL(url);
   }
 }
 
@@ -1852,7 +1945,8 @@ async function enviarAoDrive() {
         assinadoEm: estado.pdf.assinadoEm,
         hashConteudo: estado.pdf.hashConteudo,
         dados: estado.dados,
-        eventos: estado.eventos
+        eventos: estado.eventos,
+        remoto: !!(estado.remoto && estado.remoto.pendente)
       },
       pdfBase64,
       selfieBase64: estado.selfie.original.split(',')[1],
@@ -2064,6 +2158,186 @@ function renderizarTabela() {
     (linhasTabela.length >= 500 ? ' · mostrando os 500 mais recentes' : '') + ' · o PDF abre no Drive, logado na conta da loja.';
 }
 
+/* ═════════════════════════════ VENDA A DISTÂNCIA ═════════════════════════════ */
+
+const PREFIXO_LINK = '#c=';
+let linkGerado = null;
+
+function urlBaseTermo() {
+  return location.origin + location.pathname.replace(/index\.html$/, '');
+}
+
+async function gerarLink() {
+  const erro = $('#erro-link');
+  erro.textContent = '';
+  const pin = pinSessao || $('#pin-link').value;
+  if (!CONFIG.RECEPTOR_URL) { erro.textContent = 'Receptor não configurado.'; return; }
+  if (!pin) { erro.textContent = 'Digite o PIN da loja.'; return; }
+  const btn = $('#btn-gerar-link');
+  btn.disabled = true; btn.textContent = 'Gerando…';
+  try {
+    const r = await chamarReceptor({ acao: 'criar_link', pin, termo: { codigo: estado.codigo, dados: estado.dados, eventos: estado.eventos } });
+    if (!r.ok) { if (r.erro === 'pin') pinSessao = ''; erro.textContent = r.mensagem || 'Não foi possível gerar o link.'; return; }
+    pinSessao = pin;
+    $('#pin-link').value = '';
+    linkGerado = { url: urlBaseTermo() + PREFIXO_LINK + r.token, expira: r.expiraEm, modelo: limpar(estado.dados.aparelho.modelo) };
+    estado = null; // nada fica neste aparelho: o termo agora está no receptor
+    $('#link-url').value = linkGerado.url;
+    $('#link-expira').textContent = r.expiraEm;
+    $('#link-pin').classList.add('oculto');
+    $('#link-pronto').classList.remove('oculto');
+  } catch (e) {
+    erro.textContent = 'Não foi possível gerar o link. Confira a internet.';
+  } finally {
+    btn.disabled = false; btn.textContent = 'Gerar link';
+  }
+}
+
+function mensagemLink() {
+  return `Olá! Aqui é da Murilo Negócios. Para concluir a compra do ${linkGerado.modelo}, confira e assine o termo por este link: ${linkGerado.url}\nO link vale até ${linkGerado.expira}.`;
+}
+
+/** Cliente abriu o link: carrega do receptor os dados do vendedor e começa pela etapa do cliente. */
+async function abrirComoCliente(token) {
+  ir('s-remoto-fim', { empilhar: false });
+  $('#remoto-fim-titulo').textContent = 'Abrindo o termo…';
+  $('#remoto-fim-texto').textContent = 'Só um instante.';
+  try {
+    const r = await chamarReceptor({ acao: 'abrir_link', token, navegador: navigator.userAgent });
+    if (!r.ok) { $('#link-erro-texto').textContent = r.mensagem || 'Link inválido.'; ir('s-link-erro', { empilhar: false }); return; }
+    estado = novoEstado();
+    estado.codigo = r.codigo;
+    estado.travado = true;
+    estado.remoto = { token };
+    estado.eventos = r.eventos || [];
+    estado.dados = { aparelho: r.dados.aparelho || {}, tradein: r.dados.tradein || { houve: false }, preco: r.dados.preco || {}, comprador: {} };
+    historico.length = 0;
+    ir('s-cliente', { empilhar: false });
+  } catch (e) {
+    $('#link-erro-texto').textContent = 'Sem conexão. Confira a internet e abra o link de novo.';
+    ir('s-link-erro', { empilhar: false });
+  }
+}
+
+async function enviarComoCliente() {
+  ir('s-remoto-fim', { empilhar: false });
+  $('#remoto-fim-titulo').textContent = 'Enviando sua assinatura…';
+  $('#remoto-fim-texto').textContent = 'Não feche esta página. Pode levar até 1 minuto por causa da foto.';
+  $('#btn-remoto-reenviar').classList.add('oculto');
+  try {
+    const r = await chamarReceptor({
+      acao: 'cliente_enviar',
+      token: estado.remoto.token,
+      navegador: navigator.userAgent,
+      comprador: estado.dados.comprador,
+      eventos: estado.eventos.filter((e) => ['dados_do_cliente', 'leitura_ate_o_fim', 'aceites', 'selfie', 'assinatura_cliente'].includes(e.evento)),
+      selfieBase64: estado.selfie.original.split(',')[1],
+      selfieTipo: estado.selfie.tipo,
+      assinaturaCliente: estado.assinaturas.cliente
+    });
+    if (!r.ok && r.erro !== 'link_usado') throw new Error(r.mensagem || 'Não foi possível enviar.');
+    estado = null; // nada fica neste aparelho
+    $('#remoto-fim-titulo').textContent = 'Pronto! Assinatura enviada';
+    $('#remoto-fim-texto').textContent = 'A Murilo Negócios vai conferir e assinar o termo. Você recebe a sua via em PDF por e-mail (se informou) ou pelo WhatsApp. Já pode fechar esta página.';
+  } catch (e) {
+    $('#remoto-fim-titulo').textContent = 'Não foi possível enviar';
+    $('#remoto-fim-texto').textContent = `${e.name === 'AbortError' ? 'A internet demorou demais.' : e.message} Sua assinatura continua nesta página: confira a internet e tente de novo, sem fechar.`;
+    $('#btn-remoto-reenviar').classList.remove('oculto');
+  }
+}
+
+/* ── Pendentes (Murilo) ── */
+
+async function entrarPendentes() {
+  const pin = pinSessao || $('#pin-pend').value;
+  if (!pin) { $('#erro-pin-pend').textContent = 'Digite o PIN da loja.'; return; }
+  const btn = $('#btn-entrar-pend');
+  btn.disabled = true;
+  try {
+    const r = await chamarReceptor({ acao: 'listar_pendentes', pin });
+    if (!r.ok) {
+      if (r.erro === 'pin' || r.erro === 'bloqueado') { pinSessao = ''; mostrarPinPendentes(r.mensagem); return; }
+      $('#erro-pend').textContent = r.mensagem; return;
+    }
+    pinSessao = pin;
+    $('#pin-pend').value = '';
+    $('#pend-pin').classList.add('oculto');
+    renderizarPendentes(r.pendentes);
+  } catch (e) {
+    $('#erro-pin-pend').textContent = 'Não foi possível carregar. Confira a internet.';
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function mostrarPinPendentes(msg = '') {
+  $('#pend-pin').classList.remove('oculto');
+  $('#pend-lista').classList.add('oculto');
+  $('#erro-pin-pend').textContent = msg;
+}
+
+const STATUS_PEND = {
+  aguardando_cliente: 'Aguardando o cliente assinar',
+  aguardando_loja: 'Cliente assinou: falta a loja',
+  expirado: 'Link expirado'
+};
+
+function renderizarPendentes(lista) {
+  const alvo = $('#pend-lista');
+  alvo.classList.remove('oculto');
+  $('#erro-pend').textContent = '';
+  alvo.innerHTML = lista.length ? lista.map((p) => `
+    <div class="resultado">
+      <div class="linha1"><b>${escapar(p.comprador || 'Cliente ainda não preencheu')}</b><span class="hash">${escapar(p.codigo)}</span></div>
+      <div class="meta">${escapar(p.modelo)} · criado em ${escapar(p.criadoEm)}${p.status === 'aguardando_cliente' ? ` · vale até ${escapar(p.expiraEm)}` : ''}</div>
+      <div class="meta"><b>${escapar(STATUS_PEND[p.status] || p.status)}</b></div>
+      <div class="acoes" style="margin-top:8px">
+        ${p.status === 'aguardando_loja' ? `<button class="btn btn-ouro" type="button" data-abrir-pend="${escapar(p.codigo)}">Conferir e assinar</button>` : ''}
+        <button class="btn btn-sec" type="button" data-cancelar-pend="${escapar(p.codigo)}">Cancelar</button>
+      </div>
+    </div>`).join('') : '<p class="sub" style="margin:0">Nenhum termo pendente.</p>';
+}
+
+async function abrirPendente(codigo) {
+  $('#erro-pend').textContent = 'Abrindo…';
+  try {
+    const r = await chamarReceptor({ acao: 'abrir_pendente', pin: pinSessao, codigo });
+    if (!r.ok) { if (r.erro === 'pin') { pinSessao = ''; mostrarPinPendentes(r.mensagem); } else $('#erro-pend').textContent = r.mensagem; return; }
+    const p = r.pendente;
+    estado = novoEstado();
+    estado.codigo = p.codigo;
+    estado.travado = true;
+    estado.remoto = { pendente: true };
+    estado.dados = p.dados;
+    estado.eventos = p.eventos || [];
+    estado.assinaturas.cliente = p.assinaturaCliente;
+    const blob = new Blob([dataUrlParaBytes(`data:${p.selfieTipo};base64,${p.selfieBase64}`)], { type: p.selfieTipo });
+    estado.selfie = await prepararSelfie(blob, p.selfieTipo, 0);
+    $('#erro-pend').textContent = '';
+    const d = estado.dados;
+    $('#pend-resumo').textContent = `${limpar(d.comprador.nome)} · ${limpar(d.aparelho.modelo)} · termo ${estado.codigo}`;
+    $('#pend-selfie').style.backgroundImage = `url(${estado.selfie.dataUrl})`;
+    $('#pend-assinatura').src = estado.assinaturas.cliente.dataUrl;
+    renderizarTermoHtml($('#termo-pendente'), montarTermo(estado));
+    ir('s-pend-conferir');
+  } catch (e) {
+    $('#erro-pend').textContent = 'Não foi possível abrir o termo. Confira a internet.';
+  }
+}
+
+async function cancelarPendente(codigo) {
+  if (!confirm(`Cancelar o termo ${codigo}? O link deixa de funcionar e os dados enviados pelo cliente vão para a lixeira do Drive.`)) return;
+  try {
+    const r = await chamarReceptor({ acao: 'cancelar_link', pin: pinSessao, codigo });
+    if (!r.ok) { $('#erro-pend').textContent = r.mensagem; return; }
+    estado = null;
+    ir('s-pendentes', { empilhar: false });
+    entrarPendentes();
+  } catch (e) {
+    $('#erro-pend').textContent = 'Não foi possível cancelar. Confira a internet.';
+  }
+}
+
 /* ═════════════════════════════ LIGAÇÕES ═════════════════════════════ */
 
 function iniciar() {
@@ -2167,6 +2441,7 @@ function iniciar() {
     if (!assinaturaValida('pad-cliente', '#erro-pad-cliente')) return;
     estado.assinaturas.cliente = await exportarAssinatura('pad-cliente');
     registrarEvento('assinatura_cliente', `${estado.assinaturas.cliente.tracos} traço(s)`);
+    if (estado.remoto && estado.remoto.token) { enviarComoCliente(); return; }
     ir('s-devolver', { empilhar: false });
   });
   $('#btn-sou-murilo').addEventListener('click', () => {
@@ -2176,6 +2451,39 @@ function iniciar() {
     ir('s-murilo', { empilhar: false });
   });
   $('#btn-finalizar').addEventListener('click', finalizar);
+
+  // Venda a distância
+  $('#btn-enviar-link').addEventListener('click', () => {
+    $('#link-pin').classList.toggle('oculto', false);
+    $('#pin-link').closest('.campo').classList.toggle('oculto', !!pinSessao);
+    $('#link-pronto').classList.add('oculto');
+    $('#erro-link').textContent = '';
+    ir('s-link');
+  });
+  $('#btn-gerar-link').addEventListener('click', gerarLink);
+  $('#pin-link').addEventListener('keydown', (e) => { if (e.key === 'Enter') gerarLink(); });
+  $('#btn-link-whats').addEventListener('click', () => window.open(`https://wa.me/?text=${encodeURIComponent(mensagemLink())}`, '_blank', 'noopener'));
+  $('#btn-link-copiar').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(linkGerado.url); $('#btn-link-copiar').textContent = 'Copiado!'; }
+    catch (e) { $('#link-url').select(); }
+  });
+  $('#btn-link-fim').addEventListener('click', () => { linkGerado = null; $('#link-url').value = ''; historico.length = 0; ir('s-inicio', { empilhar: false }); });
+  $('#btn-remoto-reenviar').addEventListener('click', enviarComoCliente);
+
+  $('#btn-abrir-pendentes').addEventListener('click', () => {
+    ir('s-pendentes');
+    if (pinSessao) { $('#pend-pin').classList.add('oculto'); entrarPendentes(); } else mostrarPinPendentes();
+  });
+  $('#btn-entrar-pend').addEventListener('click', entrarPendentes);
+  $('#pin-pend').addEventListener('keydown', (e) => { if (e.key === 'Enter') entrarPendentes(); });
+  $('#btn-pend-atualizar').addEventListener('click', () => { if (pinSessao) entrarPendentes(); else mostrarPinPendentes(); });
+  $('#btn-pend-voltar').addEventListener('click', () => { $('#pend-lista').innerHTML = ''; historico.length = 0; ir('s-inicio', { empilhar: false }); });
+  $('#pend-lista').addEventListener('click', (e) => {
+    const a = e.target.closest('[data-abrir-pend]'); if (a) abrirPendente(a.dataset.abrirPend);
+    const c = e.target.closest('[data-cancelar-pend]'); if (c) cancelarPendente(c.dataset.cancelarPend);
+  });
+  $('#btn-pend-cancelar').addEventListener('click', () => cancelarPendente(estado.codigo));
+  $('#btn-pend-assinar').addEventListener('click', () => $('#btn-sou-murilo').click());
 
   $('#btn-enviar-cliente').addEventListener('click', enviarAoCliente);
   $('#btn-baixar-contingencia').addEventListener('click', baixarPdf);
@@ -2209,6 +2517,7 @@ function iniciar() {
 // Link direto para o painel: murilonegocios.com.br/termo/#painel
 function abrirPeloEndereco() {
   if (location.hash === '#painel') $('#btn-abrir-painel').click();
+  if (location.hash.startsWith(PREFIXO_LINK)) abrirComoCliente(location.hash.slice(PREFIXO_LINK.length));
 }
 
 function irRevisao() {
