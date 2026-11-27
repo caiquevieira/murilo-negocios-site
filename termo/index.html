@@ -145,7 +145,7 @@
 
   /* Termo renderizado (leitura) */
   .termo-leitura {
-    background: #fff; border-radius: var(--raio); padding: 28px 26px; max-height: 62vh; overflow-y: auto;
+    background: #fff; border-radius: var(--raio); padding: 28px 26px;
     font: 17px/1.6 var(--serif); color: #111; border: 1px solid var(--line); scroll-behavior: smooth;
   }
   .termo-leitura .t-titulo { text-align: center; font-weight: 700; margin: 0 0 22px; }
@@ -231,6 +231,17 @@
   .rotulos-meses { display: grid; grid-template-columns: repeat(12, 1fr); gap: 6px; font-size: 12px; color: var(--ink-mute); text-align: center; margin-top: 6px; }
   .grade-graficos { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
   .grade-graficos .cartao + .cartao { margin-top: 0; }
+  .tabela-termos-topo { display: flex; gap: 12px; align-items: end; justify-content: space-between; flex-wrap: wrap; margin-bottom: 12px; }
+  .tabela-termos-topo h3 { margin: 0; }
+  .tabela-termos-topo input { max-width: 340px; min-height: 46px; }
+  .rolagem-tabela { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--mist); border-radius: 12px; }
+  table.termos { border-collapse: collapse; width: 100%; font-size: 14px; white-space: nowrap; }
+  table.termos th { position: sticky; top: 0; background: var(--mist); text-align: left; font-weight: 600; padding: 10px 12px; color: var(--ink-soft); }
+  table.termos td { padding: 10px 12px; border-top: 1px solid var(--mist); font-variant-numeric: tabular-nums; }
+  table.termos td.num, table.termos th.num { text-align: right; }
+  table.termos tbody tr:hover { background: var(--gold-50); }
+  table.termos a { color: var(--gold-700); font-weight: 600; }
+  .tabela-rodape { font-size: 13px; color: var(--ink-mute); margin-top: 8px; }
   @media (max-width: 700px) { .grade-graficos { grid-template-columns: 1fr; } }
   .oculto { display: none !important; }
 </style>
@@ -278,7 +289,7 @@
         <div class="campo"><label for="a-modelo">Modelo</label><input id="a-modelo" data-campo="aparelho.modelo" list="lista-modelos" autocomplete="off" placeholder="Ex.: iPhone 15 Pro"><div class="msg-erro"></div></div>
         <div class="campo"><label for="a-imei">IMEI</label><input id="a-imei" data-campo="aparelho.imei" autocomplete="off"><div class="msg-erro"></div></div>
         <div class="campo"><label for="a-cor">Cor</label><input id="a-cor" data-campo="aparelho.cor" autocomplete="off"><div class="msg-erro"></div></div>
-        <div class="campo"><label for="a-arm">Capacidade de armazenamento</label><input id="a-arm" data-campo="aparelho.armazenamento" list="lista-armazenamento" autocomplete="off"><div class="msg-erro"></div></div>
+        <div class="campo"><label for="a-arm">Capacidade de armazenamento</label><select id="a-arm" data-campo="aparelho.armazenamento"><option value="">Escolha</option><option>64 GB</option><option>128 GB</option><option>256 GB</option><option>512 GB</option><option>1 TB</option><option>2 TB</option></select><div class="msg-erro"></div></div>
         <div class="campo"><label for="a-bateria">Saúde da bateria (%)</label><input id="a-bateria" data-campo="aparelho.bateria" inputmode="numeric" maxlength="3" autocomplete="off"><div class="msg-erro"></div></div>
         <div class="grupo inteiro" data-grupo="aparelho.condicao"><span class="titulo">Condição do aparelho</span><div class="opcoes"></div><div class="msg-erro"></div></div>
         <div class="campo"><label for="a-grade">Estado físico (grade)</label>
@@ -314,7 +325,7 @@
           <div class="campo"><label for="t-modelo">Modelo</label><input id="t-modelo" data-campo="tradein.aparelho.modelo" list="lista-modelos" autocomplete="off"><div class="msg-erro"></div></div>
           <div class="campo"><label for="t-imei">IMEI</label><input id="t-imei" data-campo="tradein.aparelho.imei" autocomplete="off"><div class="msg-erro"></div></div>
           <div class="campo"><label for="t-cor">Cor</label><input id="t-cor" data-campo="tradein.aparelho.cor" autocomplete="off"><div class="msg-erro"></div></div>
-          <div class="campo"><label for="t-arm">Armazenamento</label><input id="t-arm" data-campo="tradein.aparelho.armazenamento" list="lista-armazenamento" autocomplete="off"><div class="msg-erro"></div></div>
+          <div class="campo"><label for="t-arm">Armazenamento</label><select id="t-arm" data-campo="tradein.aparelho.armazenamento"><option value="">Escolha</option><option>64 GB</option><option>128 GB</option><option>256 GB</option><option>512 GB</option><option>1 TB</option><option>2 TB</option></select><div class="msg-erro"></div></div>
         </div>
         <p class="aviso">No PDF, estes dados saem no início das “Observações” do checklist, sem alterar o texto do termo.</p>
       </div>
@@ -521,7 +532,7 @@
   <section class="tela" id="s-painel">
     <span class="rotulo-secao">Painel</span>
     <h1>Termos assinados</h1>
-    <p class="sub" id="painel-atualizado">Números calculados na hora a partir do Histórico de Termos. Nenhum dado de cliente aparece aqui.</p>
+    <p class="sub" id="painel-atualizado">Números e tabela calculados na hora a partir do Histórico de Termos.</p>
     <div class="cartao" id="painel-pin">
       <div class="campo" style="max-width:320px"><label for="pin-painel">PIN da loja</label><input id="pin-painel" type="password" inputmode="numeric" autocomplete="off" enterkeyhint="go"></div>
       <div class="msg-erro" id="erro-painel"></div>
@@ -539,6 +550,18 @@
         <div class="cartao grafico"><h3>Forma de pagamento</h3><div class="barras" id="painel-pagamentos"></div></div>
         <div class="cartao grafico"><h3>Estado físico (grade)</h3><div class="barras" id="painel-grades"></div></div>
       </div>
+      <div class="cartao" style="margin-top:16px">
+        <div class="tabela-termos-topo">
+          <h3>Todos os termos</h3>
+          <input id="filtro-tabela" type="search" placeholder="Filtrar por nome, CPF, IMEI, código…" autocomplete="off" aria-label="Filtrar a tabela">
+        </div>
+        <div class="rolagem-tabela"><table class="termos"><thead><tr>
+          <th>Data</th><th>Código</th><th>Comprador</th><th>CPF/CNPJ</th><th>Telefone</th><th>Modelo vendido</th><th>IMEI</th><th>Grade</th>
+          <th>Troca</th><th>Modelo recebido</th><th>IMEI recebido</th><th class="num">Valor</th><th class="num">Usado</th><th class="num">Saldo/pago</th>
+          <th>Pagamento</th><th>E-mail</th><th>E-mail enviado</th><th>PDF</th>
+        </tr></thead><tbody id="tabela-termos"></tbody></table></div>
+        <div class="tabela-rodape" id="tabela-rodape"></div>
+      </div>
       <div class="acoes"><button class="btn btn-sec" type="button" id="btn-atualizar-painel">Atualizar</button></div>
     </div>
     <div class="acoes"><button class="btn btn-sec" type="button" id="btn-painel-voltar">Voltar ao início</button></div>
@@ -549,11 +572,15 @@
     <span class="rotulo-secao">Histórico</span>
     <h1>Termos assinados</h1>
     <p class="sub">Os PDFs abrem no Drive da loja e só aparecem para quem está logado na conta da Murilo Negócios.</p>
-    <div class="cartao">
-      <div class="grade">
-        <div class="campo" id="campo-pin-hist"><label for="pin-hist">PIN da loja</label><input id="pin-hist" type="password" inputmode="numeric" autocomplete="off"></div>
-        <div class="campo"><label for="busca-hist">Nome, CPF, IMEI ou código</label><input id="busca-hist" type="text" autocomplete="off" enterkeyhint="search"></div>
-      </div>
+    <!-- Etapa 1: PIN (cartão próprio) -->
+    <div class="cartao" id="hist-pin">
+      <div class="campo" style="max-width:320px"><label for="pin-hist">PIN da loja</label><input id="pin-hist" type="password" inputmode="numeric" autocomplete="off" enterkeyhint="go"></div>
+      <div class="msg-erro" id="erro-pin-hist"></div>
+      <div class="acoes"><button class="btn btn-principal" type="button" id="btn-entrar-hist">Entrar</button></div>
+    </div>
+    <!-- Etapa 2: busca (só depois do PIN conferido) -->
+    <div class="cartao oculto" id="hist-busca">
+      <div class="campo"><label for="busca-hist">Nome, CPF, IMEI ou código</label><input id="busca-hist" type="search" autocomplete="off" enterkeyhint="search"></div>
       <div class="msg-erro" id="erro-hist"></div>
       <div class="acoes"><button class="btn btn-principal" type="button" id="btn-buscar">Buscar</button></div>
     </div>
@@ -591,7 +618,6 @@ const CONFIG = {
   RECEPTOR_URL: 'https://script.google.com/macros/s/AKfycbzno64MvdNksuLGx5yuUIOkzz-EK-7jFlYaEK23-LFowAKJygCHghH3t-DGw6SJCFck/exec',
   CIDADE_TERMO: 'Osasco/SP',
   FUSO: 'America/Sao_Paulo',
-  SELFIE_MAX_BYTES: 300 * 1024,
   TEMPO_LIMITE_ENVIO_MS: 120000
 };
 
@@ -1611,7 +1637,7 @@ function prepararLeitura() {
       definirAceitesHabilitados(true);
       observadorLeitura.disconnect();
     }
-  }, { root: alvo, threshold: 1 });
+  }, { threshold: 0.5 });
   observadorLeitura.observe($('#fim-termo-leitura'));
 }
 function definirAceitesHabilitados(sim) {
@@ -1630,20 +1656,20 @@ async function processarSelfie(arquivo) {
   if (!arquivo || !/^image\//.test(arquivo.type)) { $('#erro-selfie').textContent = 'Não foi possível ler a foto. Tente de novo.'; return; }
   const url = URL.createObjectURL(arquivo);
   try {
+    // Original: o arquivo da câmera, sem compressão nem redução, é o que vai para o Drive (e o que o hash prova)
+    const bytes = new Uint8Array(await arquivo.arrayBuffer());
+    const original = await blobParaDataUrl(arquivo);
+    // Para o PDF e a prévia: mesma resolução, só girada conforme o celular indicou (EXIF), em JPEG de qualidade máxima
     const imagem = await new Promise((ok, falha) => { const i = new Image(); i.onload = () => ok(i); i.onerror = falha; i.src = url; });
-    let lado = 1280, qualidade = 0.82, dataUrl = '';
-    for (let tentativa = 0; tentativa < 8; tentativa++) {
-      const esc = Math.min(1, lado / Math.max(imagem.naturalWidth, imagem.naturalHeight));
-      const cv = document.createElement('canvas');
-      cv.width = Math.round(imagem.naturalWidth * esc); cv.height = Math.round(imagem.naturalHeight * esc);
-      cv.getContext('2d').drawImage(imagem, 0, 0, cv.width, cv.height);
-      dataUrl = cv.toDataURL('image/jpeg', qualidade);
-      if (dataUrl.length * 0.75 <= CONFIG.SELFIE_MAX_BYTES) break;
-      if (qualidade > 0.55) qualidade -= 0.1; else lado = Math.round(lado * 0.8);
-    }
-    const bytes = dataUrlParaBytes(dataUrl);
+    const cv = document.createElement('canvas');
+    cv.width = imagem.naturalWidth; cv.height = imagem.naturalHeight;
+    cv.getContext('2d').drawImage(imagem, 0, 0);
+    const dataUrl = cv.toDataURL('image/jpeg', 1);
     const idadeSeg = Math.max(0, Math.round((Date.now() - (arquivo.lastModified || Date.now())) / 1000));
-    estado.selfie = { dataUrl, sha256: await sha256Hex(bytes), bytes: bytes.length, idadeSeg };
+    estado.selfie = {
+      dataUrl, original, tipo: arquivo.type, sha256: await sha256Hex(bytes), bytes: bytes.length,
+      largura: imagem.naturalWidth, altura: imagem.naturalHeight, idadeSeg
+    };
     const p = $('#previa-selfie');
     p.style.backgroundImage = `url(${dataUrl})`; p.classList.add('com-foto'); p.textContent = '.';
     $('#btn-refazer-selfie').textContent = 'Tirar outra';
@@ -1829,7 +1855,8 @@ async function enviarAoDrive() {
         eventos: estado.eventos
       },
       pdfBase64,
-      selfieBase64: estado.selfie.dataUrl.split(',')[1]
+      selfieBase64: estado.selfie.original.split(',')[1],
+      selfieTipo: estado.selfie.tipo
     });
     if (!r.ok) {
       if (r.erro === 'pin') pinSessao = '';
@@ -1877,21 +1904,50 @@ async function enviarAoCliente() {
 
 /* ═════════════════════════════ HISTÓRICO ═════════════════════════════ */
 
+/** Mostra a etapa do PIN ou a da busca, conforme houver PIN válido na sessão. */
+function mostrarEtapaHistorico(mensagemPin = '') {
+  const temPin = !!pinSessao;
+  $('#hist-pin').classList.toggle('oculto', temPin);
+  $('#hist-busca').classList.toggle('oculto', !temPin);
+  if (!temPin) $('#resultados-hist').classList.add('oculto');
+  $('#erro-pin-hist').textContent = mensagemPin;
+  setTimeout(() => (temPin ? $('#busca-hist') : $('#pin-hist')).focus(), 50);
+}
+
+async function entrarHistorico() {
+  const pin = $('#pin-hist').value;
+  if (!CONFIG.RECEPTOR_URL) { $('#erro-pin-hist').textContent = 'Receptor não configurado.'; return; }
+  if (!pin) { $('#erro-pin-hist').textContent = 'Digite o PIN da loja.'; return; }
+  const btn = $('#btn-entrar-hist');
+  btn.disabled = true; btn.textContent = 'Conferindo…';
+  try {
+    const r = await conferirPin(pin);
+    if (!r.ok) { $('#erro-pin-hist').textContent = r.mensagem || 'PIN incorreto.'; return; }
+    pinSessao = pin;
+    $('#pin-hist').value = '';
+    mostrarEtapaHistorico();
+  } catch (e) {
+    $('#erro-pin-hist').textContent = 'Não foi possível conferir o PIN. Confira a internet.';
+  } finally {
+    btn.disabled = false; btn.textContent = 'Entrar';
+  }
+}
+
 async function buscarHistorico() {
   const erro = $('#erro-hist');
   erro.textContent = '';
-  const pin = pinSessao || $('#pin-hist').value;
   const consulta = limpar($('#busca-hist').value);
-  if (!CONFIG.RECEPTOR_URL) { erro.textContent = 'Receptor não configurado.'; return; }
-  if (!pin) { erro.textContent = 'Digite o PIN da loja.'; return; }
+  if (!pinSessao) { mostrarEtapaHistorico(); return; }
   if (consulta.length < 3) { erro.textContent = 'Digite pelo menos 3 caracteres.'; return; }
   const btn = $('#btn-buscar');
   btn.disabled = true; btn.textContent = 'Buscando…';
   try {
-    const r = await chamarReceptor({ acao: 'buscar', pin, consulta });
-    if (!r.ok) { if (r.erro === 'pin') pinSessao = ''; erro.textContent = r.mensagem; return; }
-    pinSessao = pin;
-    $('#campo-pin-hist').classList.add('oculto');
+    const r = await chamarReceptor({ acao: 'buscar', pin: pinSessao, consulta });
+    if (!r.ok) {
+      // PIN da sessão deixou de valer (ex.: PIN trocado): volta para a etapa do PIN
+      if (r.erro === 'pin' || r.erro === 'bloqueado') { pinSessao = ''; mostrarEtapaHistorico(r.mensagem); return; }
+      erro.textContent = r.mensagem; return;
+    }
     const alvo = $('#resultados-hist');
     alvo.classList.remove('oculto');
     alvo.innerHTML = r.resultados.length
@@ -1945,7 +2001,10 @@ async function carregarPainel() {
 
 function renderizarPainel(r) {
   const s = r.resumo;
-  $('#painel-atualizado').textContent = `Atualizado em ${r.atualizadoEm}. Nenhum dado de cliente aparece aqui.`;
+  $('#painel-atualizado').textContent = `Atualizado em ${r.atualizadoEm}. Contém dados de clientes: não deixe a tela aberta no balcão.`;
+  linhasTabela = r.termos || [];
+  $('#filtro-tabela').value = '';
+  renderizarTabela();
   const tiles = [
     ['Termos assinados', String(s.total), ''],
     ['Neste mês', String(s.mes), ''],
@@ -1981,6 +2040,30 @@ function renderizarPainel(r) {
   barras('#painel-grades', r.grades);
 }
 
+let linhasTabela = [];
+const reais2 = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+
+function renderizarTabela() {
+  const f = limpar($('#filtro-tabela').value).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const fd = soDigitos(f);
+  const visiveis = linhasTabela.filter((t) => {
+    if (!f) return true;
+    const texto = [t.codigo, t.comprador, t.modelo, t.modeloRecebido, t.pagamento, t.email].join(' ').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    if (texto.includes(f)) return true;
+    return fd.length >= 3 && [t.documento, t.telefone, t.imei, t.imeiRecebido].some((v) => soDigitos(v).includes(fd));
+  });
+  const c = (v) => escapar(v == null ? '' : String(v));
+  $('#tabela-termos').innerHTML = visiveis.map((t) => `<tr>
+    <td>${c(t.data)}</td><td>${c(t.codigo)}</td><td>${c(t.comprador)}</td><td>${c(t.documento)}</td><td>${c(t.telefone)}</td>
+    <td>${c(t.modelo)}</td><td>${c(t.imei)}</td><td>${c(t.grade)}</td><td>${c(t.tradein)}</td><td>${c(t.modeloRecebido)}</td><td>${c(t.imeiRecebido)}</td>
+    <td class="num">${t.valor ? reais2.format(t.valor) : ''}</td><td class="num">${t.valorUsado ? reais2.format(t.valorUsado) : ''}</td><td class="num">${t.saldo ? reais2.format(t.saldo) : ''}</td>
+    <td>${c(t.pagamento)}</td><td>${c(t.email)}</td><td>${c(t.emailEnviado)}</td>
+    <td>${t.linkPdf ? `<a href="${c(t.linkPdf)}" target="_blank" rel="noopener">Abrir</a>` : ''}</td></tr>`).join('')
+    || '<tr><td colspan="18" style="text-align:center;color:var(--ink-mute)">Nenhum termo.</td></tr>';
+  $('#tabela-rodape').textContent = `${visiveis.length} de ${linhasTabela.length} termo(s)` +
+    (linhasTabela.length >= 500 ? ' · mostrando os 500 mais recentes' : '') + ' · o PDF abre no Drive, logado na conta da loja.';
+}
+
 /* ═════════════════════════════ LIGAÇÕES ═════════════════════════════ */
 
 function iniciar() {
@@ -2000,9 +2083,11 @@ function iniciar() {
     ir('s-aparelho', { empilhar: false });
   });
   $('#btn-abrir-historico').addEventListener('click', () => {
-    $('#campo-pin-hist').classList.toggle('oculto', !!pinSessao);
     ir('s-historico');
+    mostrarEtapaHistorico();
   });
+  $('#btn-entrar-hist').addEventListener('click', entrarHistorico);
+  $('#pin-hist').addEventListener('keydown', (e) => { if (e.key === 'Enter') entrarHistorico(); });
   $('#btn-hist-voltar').addEventListener('click', () => { historico.length = 0; ir('s-inicio', { empilhar: false }); });
   $('#btn-abrir-painel').addEventListener('click', () => {
     $('#painel-pin').classList.toggle('oculto', !!pinSessao);
@@ -2013,7 +2098,12 @@ function iniciar() {
   $('#btn-carregar-painel').addEventListener('click', carregarPainel);
   $('#pin-painel').addEventListener('keydown', (e) => { if (e.key === 'Enter') carregarPainel(); });
   $('#btn-atualizar-painel').addEventListener('click', carregarPainel);
-  $('#btn-painel-voltar').addEventListener('click', () => { historico.length = 0; ir('s-inicio', { empilhar: false }); });
+  $('#filtro-tabela').addEventListener('input', renderizarTabela);
+  $('#btn-painel-voltar').addEventListener('click', () => {
+    // Ao sair, apaga da tela os dados de clientes da tabela
+    linhasTabela = []; $('#tabela-termos').innerHTML = ''; $('#painel-conteudo').classList.add('oculto');
+    historico.length = 0; ir('s-inicio', { empilhar: false });
+  });
   $('#btn-buscar').addEventListener('click', buscarHistorico);
   $('#busca-hist').addEventListener('keydown', (e) => { if (e.key === 'Enter') buscarHistorico(); });
 
@@ -2069,7 +2159,7 @@ function iniciar() {
   $('#input-selfie').addEventListener('change', (e) => processarSelfie(e.target.files[0]));
   $('#btn-selfie-ok').addEventListener('click', () => {
     const s = estado.selfie;
-    registrarEvento('selfie', `Foto pela câmera do tablet; arquivo criado há ${s.idadeSeg} s; ${Math.round(s.bytes / 1024)} KB; SHA-256 ${s.sha256}`);
+    registrarEvento('selfie', `Foto pela câmera do aparelho, arquivo original sem compressão (${s.tipo}, ${s.largura}×${s.altura} px, ${Math.round(s.bytes / 1024)} KB); criado há ${s.idadeSeg} s; SHA-256 do original ${s.sha256}`);
     ir('s-assinatura-cliente', { empilhar: false });
   });
 
