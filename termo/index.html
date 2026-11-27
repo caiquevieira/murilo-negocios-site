@@ -419,7 +419,7 @@
         <div class="campo"><label for="c-compl">Complemento <span class="dica">· opcional</span></label><input id="c-compl" data-campo="comprador.complemento" autocomplete="address-line2"></div>
         <div class="campo"><label for="c-bairro">Bairro</label><input id="c-bairro" data-campo="comprador.bairro" autocomplete="off"><div class="msg-erro"></div></div>
         <div class="campo inteiro"><label for="c-cidade">Cidade/UF</label><input id="c-cidade" data-campo="comprador.cidade" autocomplete="off" placeholder="Ex.: Osasco/SP"><div class="msg-erro"></div></div>
-        <div class="campo inteiro"><label for="c-email">E-mail <span class="dica">· opcional, para receber a sua via do termo</span></label><input id="c-email" type="email" data-campo="comprador.email" autocomplete="email" inputmode="email" autocapitalize="off"><div class="msg-erro"></div></div>
+        <div class="campo inteiro"><label for="c-email">E-mail <span class="dica">· para receber a sua via do termo</span></label><input id="c-email" type="email" data-campo="comprador.email" autocomplete="email" inputmode="email" autocapitalize="off"><div class="msg-erro"></div></div>
       </div>
     </div>
     <div class="acoes">
@@ -1688,7 +1688,8 @@ function validarCliente() {
   if (soDigitos($('#c-cep').value).length !== 8) ok = erroCampo($('#c-cep'), 'CEP com 8 dígitos.') && ok;
   ['#c-rua', '#c-num', '#c-bairro', '#c-cidade'].forEach((s) => { ok = obrigatorio(s) && ok; });
   const email = limpar($('#c-email').value);
-  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) ok = erroCampo($('#c-email'), 'E-mail inválido. Deixe em branco se não quiser receber por e-mail.') && ok;
+  if (!email) ok = erroCampo($('#c-email'), 'Informe o e-mail: a sua via do termo é enviada para ele.') && ok;
+  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) ok = erroCampo($('#c-email'), 'E-mail inválido. Confira o endereço.') && ok;
   return ok;
 }
 
@@ -2238,7 +2239,7 @@ async function enviarComoCliente() {
     if (!r.ok && r.erro !== 'link_usado') throw new Error(r.mensagem || 'Não foi possível enviar.');
     estado = null; // nada fica neste aparelho
     $('#remoto-fim-titulo').textContent = 'Pronto! Assinatura enviada';
-    $('#remoto-fim-texto').textContent = 'A Murilo Negócios vai conferir e assinar o termo. Você recebe a sua via em PDF por e-mail (se informou) ou pelo WhatsApp. Já pode fechar esta página.';
+    $('#remoto-fim-texto').textContent = 'A Murilo Negócios vai conferir e assinar o termo. Você recebe a sua via em PDF no e-mail informado. Já pode fechar esta página.';
   } catch (e) {
     $('#remoto-fim-titulo').textContent = 'Não foi possível enviar';
     $('#remoto-fim-texto').textContent = `${e.name === 'AbortError' ? 'A internet demorou demais.' : e.message} Sua assinatura continua nesta página: confira a internet e tente de novo, sem fechar.`;
